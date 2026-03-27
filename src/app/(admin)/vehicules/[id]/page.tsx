@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { useStore } from "@/store/useStore";
+import { useStore } from "@/store";
 import { ArrowLeft, Edit3, Save, X, AlertTriangle, CheckCircle, Car, Wrench, Clock, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -43,9 +43,9 @@ export default function VehicleDetailPage(){
 
   if(!vehicle)return(<div className="text-center py-20 text-slate-500"><p>Véhicule introuvable</p><button onClick={()=>router.back()} className="mt-3 text-brand-green-400 hover:underline text-sm">← Retour</button></div>);
 
-  const damages=store.getDamagesByVehicle(id);
-  const rentals=store.getRentalsByVehicle(id);
-  const totalRevenue=store.getVehicleTotalRevenue(id);
+  const damages = vehicle?.damages || [];
+  const rentals = store.rentals.filter((r) => r.vehicleId === id);
+  const totalRevenue = rentals.reduce((sum, r) => sum + r.paidAmount, 0);
   const alerts=getAlerts(vehicle);
   const cfg=STATUS_CFG[vehicle.status];
   const activeRental=rentals.find(r=>r.status==="ACTIVE");
@@ -168,7 +168,7 @@ export default function VehicleDetailPage(){
           )}
           {damages.length===0&&<div className="text-center py-10 text-slate-600"><CheckCircle size={24} className="mx-auto mb-2 opacity-30"/><p className="text-sm">Aucun dommage</p></div>}
           {damages.map(d=>{
-            const client=d.clientId?store.getClientById(d.clientId):null;
+            const client = d.clientId ? store.clients.find(c => c.id === d.clientId) : null;
             return(
               <div key={d.id} className={cn("rounded-xl border p-4",d.repaired?"border-[#21262d] bg-[#161b22] opacity-60":"border-brand-orange-500/20 bg-[#161b22]")}>
                 <div className="flex items-start justify-between gap-4">
@@ -193,7 +193,7 @@ export default function VehicleDetailPage(){
         <div className="space-y-2">
           {rentals.length===0&&<div className="text-center py-10 text-slate-600"><p className="text-sm">Aucune location</p></div>}
           {rentals.map(r=>{
-            const client=store.getClientById(r.clientId);
+            const client = store.clients.find(c => c.id === r.clientId);
             return(
               <button key={r.id} onClick={()=>router.push(`/locations/${r.id}`)} className="w-full text-left rounded-xl border border-[#21262d] bg-[#161b22] p-4 hover:border-brand-green-500/30 hover:bg-[#1c2130] transition-all group">
                 <div className="flex items-center gap-4">
@@ -221,7 +221,7 @@ export default function VehicleDetailPage(){
             <input type="number" value={repairCost} onChange={e=>setRepairCost(e.target.value)} placeholder="0" className="w-full px-3 py-2.5 bg-[#0d1117] border border-[#30363d] rounded-lg text-sm text-slate-200 focus:outline-none mb-4"/>
             <div className="flex gap-3">
               <button onClick={()=>{setRepairModal(null);setRepairCost("");}} className="flex-1 py-2.5 bg-[#1c2130] border border-[#30363d] text-slate-400 font-semibold rounded-lg text-sm">Annuler</button>
-              <button onClick={()=>{store.markDamageRepaired(repairModal,parseFloat(repairCost)||0);setRepairModal(null);setRepairCost("");}} className="flex-1 py-2.5 bg-brand-green-600 hover:bg-brand-green-500 text-white font-semibold rounded-lg text-sm transition-colors">Confirmer</button>
+              <button onClick={()=>{store.repairDamage(id, repairModal, parseFloat(repairCost)||0);setRepairModal(null);setRepairCost("");}} className="flex-1 py-2.5 bg-brand-green-600 hover:bg-brand-green-500 text-white font-semibold rounded-lg text-sm transition-colors">Confirmer</button>
             </div>
           </div>
         </div>

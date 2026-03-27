@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useStore } from "@/store/useStore";
+import { useStore } from "@/store";
 import { Plus, Search, AlertTriangle, Car, Gauge, CheckCircle } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -27,10 +27,14 @@ function Chevron(){return(<svg width={15} height={15} viewBox="0 0 24 24" fill="
 
 export default function VehiculesListePage(){
   const router=useRouter();
-  const{vehicles,getVehicleTotalRevenue}=useStore();
+  const { vehicles, rentals } = useStore();
   const[search,setSearch]=useState("");
   const[filter,setFilter]=useState("ALL");
-  const enriched=vehicles.map(v=>({...v,alerts:getAlerts(v),revenue:getVehicleTotalRevenue(v.id)}));
+  const enriched = vehicles.map(v => {
+    const vehicleRentals = rentals.filter((r) => r.vehicleId === v.id);
+    const revenue = vehicleRentals.reduce((sum, r) => sum + r.paidAmount, 0);
+    return { ...v, alerts: getAlerts(v), revenue };
+  });
   const filtered=enriched.filter(v=>{
     const q=`${v.brand} ${v.model} ${v.plate} ${v.color}`.toLowerCase();
     return q.includes(search.toLowerCase())&&(filter==="ALL"||v.status===filter);

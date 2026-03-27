@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useStore } from "@/store/useStore";
+import { useStore } from "@/store";
 import { Search, Plus, ShieldBan, Phone, Mail, MapPin } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -15,17 +15,21 @@ function Chevron() {
 
 export default function ClientsListePage() {
   const router = useRouter();
-  const { clients, getRentalsByClient, getClientTotalSpent } = useStore();
+  const { clients, rentals } = useStore();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"ALL" | "ACTIVE" | "BLACKLIST">("ALL");
   const [sort, setSort] = useState<"recent" | "spent" | "rentals" | "name">("recent");
 
-  const enriched = clients.map((c) => ({
-    ...c,
-    totalSpent: getClientTotalSpent(c.id),
-    rentalCount: getRentalsByClient(c.id).length,
-    isActive: getRentalsByClient(c.id).some((r) => r.status === "ACTIVE"),
-  }));
+  const enriched = clients.map((c) => {
+    const clientRentals = rentals.filter((r) => r.clientId === c.id);
+    const totalSpent = clientRentals.reduce((sum, r) => sum + r.paidAmount, 0);
+    return {
+      ...c,
+      totalSpent,
+      rentalCount: clientRentals.length,
+      isActive: clientRentals.some((r) => r.status === "ACTIVE"),
+    };
+  });
 
   const filtered = enriched
     .filter((c) => {

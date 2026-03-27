@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useStore } from "@/store/useStore";
+import { useStore } from "@/store";
 import { ArrowLeft, Save, CheckCircle } from "lucide-react";
 
 export default function NouveauClientPage() {

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { useStore } from "@/store/useStore";
+import { useStore } from "@/store";
 import { ArrowLeft, Edit3, Save, X, ShieldBan, ShieldCheck, Phone, Mail, MapPin, CreditCard, Calendar, Car, AlertTriangle, CheckCircle, Clock, Wrench, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -30,10 +30,22 @@ export default function ClientDetailPage() {
     </div>
   );
 
-  const rentals = store.getRentalsByClient(id);
-  const damages = store.getDamagesByClient(id);
-  const infractions = store.getInfractionsByClient(id);
-  const totalSpent = store.getClientTotalSpent(id);
+  const rentals = store.rentals.filter((r) => r.clientId === id);
+  const infractions = store.infractions.filter((i) => i.clientId === id);
+  const totalSpent = rentals.reduce((sum, r) => sum + r.paidAmount, 0);
+
+  const rentalIds = rentals.map((r) => r.id);
+  const damages = store.vehicles.flatMap((v) =>
+    v.damages
+      .filter((d) => d.rentalId && rentalIds.includes(d.rentalId))
+      .map((d) => ({
+        ...d,
+        vehicleId: v.id,
+        vehiclePlate: v.plate,
+        detectedAt: d.reportedAt,
+        repairCost: d.cost,
+      }))
+  );
   const activeRental = rentals.find((r) => r.status === "ACTIVE");
   const totalDamages = damages.length;
   const unresolvedInfractions = infractions.filter((i) => !i.resolved).length;
@@ -177,8 +189,8 @@ export default function ClientDetailPage() {
                   <div className="flex-1">
                     <p className="text-sm font-bold text-slate-200 font-mono">{r.contractNum}</p>
                     <p className="text-xs text-slate-500">{v?.brand} {v?.model} ({v?.plate}) · {r.startDate} → {r.endDate}</p>
-                    {r.extraCharges.length > 0 && (
-                      <p className="text-xs text-brand-orange-400 mt-0.5">⚠ Charges supplémentaires: {r.extraCharges.map(e => e.label).join(", ")}</p>
+                    {r.extras && r.extras.length > 0 && (
+                      <p className="text-xs text-brand-orange-400 mt-0.5">⚠ Charges supplémentaires: {r.extras.map(e => e.label).join(", ")}</p>
                     )}
                   </div>
                   <div className="text-right">
