@@ -58,3 +58,35 @@ export async function closeRental(id: string, mileageEnd: number, fuelEnd: strin
   });
   revalidatePath(`/locations/${id}`);
 }
+// --- RESERVATIONS ---
+export async function createReservation(data: any) {
+  // We must generate a "refCode" because your database requires it
+  const refCode = `RES-${Math.floor(100000 + Math.random() * 900000)}`;
+
+  const reservation = await prisma.reservation.create({
+    data: {
+      clientId: data.clientId,
+      vehicleId: data.vehicleId,
+      startDate: new Date(data.startDate),
+      endDate: new Date(data.endDate),
+      totalAmount: data.totalAmount,
+      status: data.status,
+      notes: data.notes,
+      refCode: refCode, // This fixes the database error!
+    }
+  });
+  
+  revalidatePath("/reservations/liste");
+  return reservation;
+}
+
+// --- DELETIONS ---
+export async function deleteClient(id: string) {
+  await prisma.client.delete({ where: { id } });
+  revalidatePath("/clients/liste");
+}
+
+export async function deleteReservation(id: string) {
+  await prisma.reservation.delete({ where: { id } });
+  revalidatePath("/reservations/liste");
+}

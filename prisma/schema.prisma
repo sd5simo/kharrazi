@@ -12,21 +12,22 @@ datasource db {
 }
 
 model Client {
-  id          String   @id @default(cuid())
-  cin         String   @unique
-  firstName   String
-  lastName    String
-  email       String?
-  phone       String
-  address     String?
-  city        String?
-  licenseNum  String?
-  licenseExp  DateTime?
-  isBlacklist Boolean  @default(false)
+  id              String    @id @default(cuid())
+  cin             String    @unique
+  firstName       String
+  lastName        String
+  email           String?
+  phone           String
+  address         String?
+  city            String?
+  licenseNum      String?
+  licenseExp      DateTime?
+  isBlacklist     Boolean   @default(false)
   blacklistReason String?
   blacklistedAt   DateTime?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  notes           String?   // <-- I ADDED THIS LINE FOR YOU
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
 
   reservations Reservation[]
   rentals      Rental[]

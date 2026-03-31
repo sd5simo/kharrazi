@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Save, CheckCircle } from "lucide-react";
 import { useStore } from "@/store";
+import { createReservation } from "@/app/actions";
 import { cn } from "@/lib/utils";
 
 export default function NouvelleReservationPage() {
@@ -17,13 +18,41 @@ export default function NouvelleReservationPage() {
   const total = selectedVehicle ? selectedVehicle.dailyRate * days : 0;
   const isValid = form.clientId && form.vehicleId && form.startDate && form.endDate && days > 0;
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!isValid) return;
-    addReservation({ clientId: form.clientId, vehicleId: form.vehicleId, startDate: form.startDate, endDate: form.endDate, totalAmount: total, status: "PENDING", notes: form.notes || null });
-    setSaved(true);
-    setTimeout(() => router.push("/reservations/liste"), 1200);
-  };
+    
+    try {
+      // 1. Save to the real database first
+      await createReservation({ 
+        clientId: form.clientId, 
+        vehicleId: form.vehicleId, 
+        startDate: form.startDate, 
+        endDate: form.endDate, 
+        totalAmount: total, 
+        status: "PENDING", 
+        notes: form.notes || null 
+      });
 
+      // 2. Also save to your local store so the screen updates fast
+      addReservation({ 
+        clientId: form.clientId, 
+        vehicleId: form.vehicleId, 
+        startDate: form.startDate, 
+        endDate: form.endDate, 
+        totalAmount: total, 
+        status: "PENDING", 
+        notes: form.notes || null 
+      });
+
+      setSaved(true);
+      setTimeout(() => router.push("/reservations/liste"), 1200);
+      
+    } catch (error) {
+      console.error("Error saving:", error);
+      alert("Error: Could not save to database.");
+    }
+  };
+  
   return (
     <div className="animate-fade-in max-w-lg space-y-5">
       <div className="flex items-center gap-3">

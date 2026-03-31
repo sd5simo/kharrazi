@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search, Plus, ShieldBan, Phone, Mail, MapPin } from "lucide-react";
+import { Search, Plus, ShieldBan, Phone, Mail, MapPin, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { deleteClient } from "@/app/actions"; // 1. IMPORT THE DELETE ACTION
 
 const fmt = (n: number) => n.toLocaleString("fr-MA");
 
@@ -12,12 +13,29 @@ function Chevron() {
   return <svg width={15} height={15} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6" /></svg>;
 }
 
-// 1. We receive the real data from the database here
 export default function ClientList({ clients, rentals }: { clients: any[], rentals: any[] }) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"ALL" | "ACTIVE" | "BLACKLIST">("ALL");
   const [sort, setSort] = useState<"recent" | "spent" | "rentals" | "name">("recent");
+  const [isDeleting, setIsDeleting] = useState(false); // Add a loading state for deletion
+
+  // 2. CREATE THE DELETE HANDLER
+  const handleDelete = async (e: React.MouseEvent, id: string, name: string) => {
+    e.stopPropagation(); // Prevents the row click from triggering (opening the client page)
+    
+    if (confirm(`Voulez-vous vraiment supprimer le client ${name} et toutes ses données associées ?`)) {
+      setIsDeleting(true);
+      try {
+        await deleteClient(id);
+      } catch (error) {
+        console.error(error);
+        alert("Erreur: Impossible de supprimer le client. Il a peut-être des réservations actives.");
+      } finally {
+        setIsDeleting(false);
+      }
+    }
+  };
 
   const enriched = clients.map((c) => {
     const clientRentals = rentals.filter((r) => r.clientId === c.id);
@@ -41,7 +59,6 @@ export default function ClientList({ clients, rentals }: { clients: any[], renta
       if (sort === "spent") return b.totalSpent - a.totalSpent;
       if (sort === "rentals") return b.rentalCount - a.rentalCount;
       if (sort === "name") return a.lastName.localeCompare(b.lastName);
-      // Fixed date sorting for the database
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(); 
     });
 
@@ -86,8 +103,8 @@ export default function ClientList({ clients, rentals }: { clients: any[], renta
 
       <div className="space-y-2">
         {filtered.map((c) => (
-          <button key={c.id} onClick={() => router.push(`/clients/${c.id}`)}
-            className="w-full text-left rounded-xl border border-[#21262d] bg-[#161b22] p-4 hover:border-brand-green-500/30 hover:bg-[#1c2130] transition-all group">
+          <div key={c.id} onClick={() => router.push(`/clients/${c.id}`)}
+            className="w-full text-left rounded-xl border border-[#21262d] bg-[#161b22] p-4 hover:border-brand-green-500/30 hover:bg-[#1c2130] transition-all group cursor-pointer">
             <div className="flex items-center gap-4">
               <div className={cn("w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 text-sm font-bold text-white",
                 c.isBlacklist ? "bg-red-700/60 border border-red-500/40" : c.isActive ? "bg-blue-700/60 border border-blue-500/30" : "bg-gradient-to-br from-brand-green-700 to-brand-green-900")}>
@@ -110,9 +127,20 @@ export default function ClientList({ clients, rentals }: { clients: any[], renta
                 <p className="text-sm font-bold text-brand-green-400">{fmt(c.totalSpent)} MAD</p>
                 <p className="text-xs text-slate-500">{c.rentalCount} location{c.rentalCount !== 1 ? "s" : ""}</p>
               </div>
-              <span className="text-slate-600 group-hover:text-brand-green-400 transition-colors"><Chevron /></span>
+
+              {/* 3. THE DELETE BUTTON IS ADDED HERE */}
+              <button 
+                disabled={isDeleting}
+                onClick={(e) => handleDelete(e, c.id, `${c.firstName} ${c.lastName}`)}
+                className="ml-2 p-2 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors disabled:opacity-50"
+                title="Supprimer le client"
+              >
+                <Trash2 size={16} />
+              </button>
+
+              <span className="text-slate-600 group-hover:text-brand-green-400 transition-colors ml-1"><Chevron /></span>
             </div>
-          </button>
+          </div>
         ))}
         {filtered.length === 0 && <div className="text-center py-16 text-slate-600"><Search size={28} className="mx-auto mb-2 opacity-30" /><p>Aucun résultat</p></div>}
       </div>
