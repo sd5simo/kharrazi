@@ -12,22 +12,38 @@ function Chevron() {
   return <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6" /></svg>;
 }
 
+// 1. DÉPLACÉ À L'EXTÉRIEUR : Composant Field séparé
+const Field = ({ label, value, onChange, disabled, type = "text" }: { label: string; value: string; onChange: (e: React.ChangeEvent<HTMLInputElement>) => void; disabled: boolean; type?: string }) => (
+  <div>
+    <label className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1 block">
+      {label}
+    </label>
+    <input
+      type={type}
+      value={value || ""}
+      onChange={onChange}
+      disabled={disabled}
+      className={cn(
+        "w-full px-3 py-2 bg-[#0d1117] border rounded-lg text-sm text-slate-200 transition-all",
+        !disabled ? "border-brand-green-500/50 focus:outline-none" : "border-[#30363d] opacity-70 cursor-not-allowed"
+      )}
+    />
+  </div>
+);
+
 export default function ClientDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const store = useStore();
   
-  // 1. Récupération du client d'origine
   const dbClient = store.clients.find((c) => c.id === id);
 
-  // 2. État local pour l'édition et l'affichage
   const [client, setClient] = useState(dbClient);
   const [editing, setEditing] = useState(false);
   const [showBlacklistModal, setShowBlacklistModal] = useState(false);
   const [blacklistReason, setBlacklistReason] = useState("");
   const [activeTab, setActiveTab] = useState<"info" | "rentals" | "damages" | "infractions">("info");
 
-  // Synchroniser l'état local si le store change (optionnel mais recommandé)
   useEffect(() => {
     if (dbClient) setClient(dbClient);
   }, [dbClient]);
@@ -39,7 +55,6 @@ export default function ClientDetailPage() {
     </div>
   );
 
-  // Données calculées
   const rentals = store.rentals.filter((r) => r.clientId === id);
   const infractions = store.infractions.filter((i) => i.clientId === id);
   const totalSpent = rentals.reduce((sum, r) => sum + r.paidAmount, 0);
@@ -47,18 +62,10 @@ export default function ClientDetailPage() {
   const damages = store.vehicles.flatMap((v) =>
     (v.damages || [])
       .filter((d) => d.rentalId && rentalIds.includes(d.rentalId))
-      .map((d) => ({
-        ...d,
-        vehicleId: v.id,
-        vehiclePlate: v.plate,
-        detectedAt: d.reportedAt,
-        repairCost: d.cost,
-      }))
+      .map((d) => ({ ...d, vehicleId: v.id, vehiclePlate: v.plate, detectedAt: d.reportedAt, repairCost: d.cost }))
   );
   const activeRental = rentals.find((r) => r.status === "ACTIVE");
-  const unresolvedInfractions = infractions.filter((i) => !i.resolved).length;
 
-  // Actions
   const saveEdit = () => {
     store.updateClient(id, client as any);
     setEditing(false);
@@ -70,24 +77,7 @@ export default function ClientDetailPage() {
     setBlacklistReason("");
   };
 
-  // 3. Composant Field corrigé (Accepte désormais setClient)
-  const Field = ({ label, field, type = "text" }: { label: string; field: string; type?: string }) => (
-    <div>
-      <label className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-1 block">
-        {label}
-      </label>
-      <input
-        type={type}
-        value={(client as any)[field] || ""}
-        onChange={(e) => setClient({ ...client, [field]: e.target.value })}
-        disabled={!editing}
-        className={cn(
-          "w-full px-3 py-2 bg-[#0d1117] border rounded-lg text-sm text-slate-200 transition-all",
-          editing ? "border-brand-green-500/50 focus:outline-none" : "border-[#30363d] opacity-70 cursor-not-allowed"
-        )}
-      />
-    </div>
-  );
+  const updateClient = (field: string) => (e: any) => setClient({ ...client, [field]: e.target.value } as any);
 
   return (
     <div className="space-y-5 animate-fade-in">
@@ -129,24 +119,11 @@ export default function ClientDetailPage() {
         </div>
       </div>
 
-      {/* KPIs & Tabs (Gardez votre structure actuelle) */}
       <div className="grid grid-cols-4 gap-3">
-        <div className="rounded-xl border border-[#21262d] bg-[#161b22] p-4">
-          <p className="text-xs text-slate-500">Total dépensé</p>
-          <p className="text-xl font-bold mt-1 text-brand-green-400">{fmt(totalSpent)} MAD</p>
-        </div>
-        <div className="rounded-xl border border-[#21262d] bg-[#161b22] p-4">
-          <p className="text-xs text-slate-500">Locations</p>
-          <p className="text-xl font-bold mt-1 text-white">{rentals.length}</p>
-        </div>
-        <div className="rounded-xl border border-[#21262d] bg-[#161b22] p-4">
-          <p className="text-xs text-slate-500">Dommages</p>
-          <p className={cn("text-xl font-bold mt-1", damages.length > 0 ? "text-brand-orange-400" : "text-white")}>{damages.length}</p>
-        </div>
-        <div className="rounded-xl border border-[#21262d] bg-[#161b22] p-4">
-          <p className="text-xs text-slate-500">Infractions</p>
-          <p className={cn("text-xl font-bold mt-1", infractions.length > 0 ? "text-red-400" : "text-white")}>{infractions.length}</p>
-        </div>
+        <div className="rounded-xl border border-[#21262d] bg-[#161b22] p-4"><p className="text-xs text-slate-500">Total dépensé</p><p className="text-xl font-bold mt-1 text-brand-green-400">{fmt(totalSpent)} MAD</p></div>
+        <div className="rounded-xl border border-[#21262d] bg-[#161b22] p-4"><p className="text-xs text-slate-500">Locations</p><p className="text-xl font-bold mt-1 text-white">{rentals.length}</p></div>
+        <div className="rounded-xl border border-[#21262d] bg-[#161b22] p-4"><p className="text-xs text-slate-500">Dommages</p><p className={cn("text-xl font-bold mt-1", damages.length > 0 ? "text-brand-orange-400" : "text-white")}>{damages.length}</p></div>
+        <div className="rounded-xl border border-[#21262d] bg-[#161b22] p-4"><p className="text-xs text-slate-500">Infractions</p><p className={cn("text-xl font-bold mt-1", infractions.length > 0 ? "text-red-400" : "text-white")}>{infractions.length}</p></div>
       </div>
 
       <div className="flex gap-1 bg-[#161b22] border border-[#21262d] rounded-xl p-1">
@@ -158,26 +135,25 @@ export default function ClientDetailPage() {
         ))}
       </div>
 
-      {/* Contenu des onglets */}
       {activeTab === "info" && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div className="rounded-xl border border-[#21262d] bg-[#161b22] p-5 space-y-4">
             <p className="text-sm font-bold text-slate-200 border-b border-[#21262d] pb-3 text-center">Identité & Contact</p>
             <div className="grid grid-cols-2 gap-4">
-              <Field label="Prénom" field="firstName" />
-              <Field label="Nom" field="lastName" />
-              <Field label="CIN" field="cin" />
-              <Field label="Téléphone" field="phone" />
+              <Field label="Prénom" value={(client as any).firstName} onChange={updateClient("firstName")} disabled={!editing} />
+              <Field label="Nom" value={(client as any).lastName} onChange={updateClient("lastName")} disabled={!editing} />
+              <Field label="CIN" value={(client as any).cin} onChange={updateClient("cin")} disabled={!editing} />
+              <Field label="Téléphone" value={(client as any).phone} onChange={updateClient("phone")} disabled={!editing} />
             </div>
-            <Field label="Email" field="email" />
-            <Field label="Ville" field="city" />
-            <Field label="Adresse" field="address" />
+            <Field label="Email" value={(client as any).email} onChange={updateClient("email")} disabled={!editing} />
+            <Field label="Ville" value={(client as any).city} onChange={updateClient("city")} disabled={!editing} />
+            <Field label="Adresse" value={(client as any).address} onChange={updateClient("address")} disabled={!editing} />
           </div>
           <div className="space-y-4">
             <div className="rounded-xl border border-[#21262d] bg-[#161b22] p-5 space-y-4">
               <p className="text-sm font-bold text-slate-200 border-b border-[#21262d] pb-3 text-center">Permis de conduire</p>
-              <Field label="Numéro de permis" field="licenseNum" />
-              <Field label="Date d'expiration" field="licenseExp" type="date" />
+              <Field label="Numéro de permis" value={(client as any).licenseNum} onChange={updateClient("licenseNum")} disabled={!editing} />
+              <Field label="Date d'expiration" value={(client as any).licenseExp} onChange={updateClient("licenseExp")} disabled={!editing} type="date" />
             </div>
             {dbClient.isBlacklist && (
               <div className="rounded-xl border border-red-500/25 bg-red-500/5 p-4 text-center">
@@ -189,7 +165,6 @@ export default function ClientDetailPage() {
         </div>
       )}
 
-      {/* Onglets Locations, Dommages et Infractions (Gardez vos mappings actuels r.map, d.map, inf.map) */}
       {activeTab === "rentals" && (
         <div className="space-y-2">
           {rentals.length === 0 && <div className="text-center py-12 text-slate-600 text-sm italic">Aucun contrat enregistré</div>}
@@ -211,7 +186,6 @@ export default function ClientDetailPage() {
         </div>
       )}
 
-      {/* Blacklist Modal */}
       {showBlacklistModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={() => setShowBlacklistModal(false)} />

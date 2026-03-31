@@ -2,8 +2,23 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Save, CheckCircle, Car } from "lucide-react";
-// 1. On importe l'action pour sauvegarder dans Supabase
 import { createVehicle } from "@/app/actions";
+
+// 1. DÉPLACÉ À L'EXTÉRIEUR (Renommé de F à FormField)
+const FormField = ({ label, value, onChange, disabled, type = "text", placeholder = "", options }: any) => (
+  <div>
+    <label className="text-xs font-bold text-slate-400 uppercase tracking-wide mb-1.5 block">{label}</label>
+    {options ? (
+      <select value={value} onChange={onChange} disabled={disabled}
+        className="w-full px-3 py-2.5 bg-[#0d1117] border border-[#30363d] rounded-lg text-sm text-slate-200 focus:outline-none focus:border-brand-green-500/50 disabled:opacity-50">
+        {options.map((o: any) => <option key={o.value ?? o} value={o.value ?? o}>{o.label ?? o}</option>)}
+      </select>
+    ) : (
+      <input type={type} value={value} onChange={onChange} placeholder={placeholder} disabled={disabled}
+        className="w-full px-3 py-2.5 bg-[#0d1117] border border-[#30363d] rounded-lg text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-brand-green-500/50 disabled:opacity-50" />
+    )}
+  </div>
+);
 
 export default function NouveauVehiculePage() {
   const router = useRouter();
@@ -24,7 +39,6 @@ export default function NouveauVehiculePage() {
     setIsSubmitting(true);
     
     try {
-      // 2. On envoie les données formatées vers PostgreSQL
       await createVehicle({
         plate: form.plate, brand: form.brand, model: form.model, year: parseInt(form.year),
         category: form.category, color: form.color, fuelType: form.fuelType,
@@ -45,20 +59,7 @@ export default function NouveauVehiculePage() {
     }
   };
 
-  const F = ({ label, field, type = "text", placeholder = "", options }: any) => (
-    <div>
-      <label className="text-xs font-bold text-slate-400 uppercase tracking-wide mb-1.5 block">{label}</label>
-      {options ? (
-        <select value={form[field as keyof typeof form]} onChange={(e) => setForm({ ...form, [field]: e.target.value })} disabled={isSubmitting}
-          className="w-full px-3 py-2.5 bg-[#0d1117] border border-[#30363d] rounded-lg text-sm text-slate-200 focus:outline-none focus:border-brand-green-500/50 disabled:opacity-50">
-          {options.map((o: any) => <option key={o.value ?? o} value={o.value ?? o}>{o.label ?? o}</option>)}
-        </select>
-      ) : (
-        <input type={type} value={form[field as keyof typeof form]} onChange={(e) => setForm({ ...form, [field]: e.target.value })} placeholder={placeholder} disabled={isSubmitting}
-          className="w-full px-3 py-2.5 bg-[#0d1117] border border-[#30363d] rounded-lg text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-brand-green-500/50 disabled:opacity-50" />
-      )}
-    </div>
-  );
+  const updateForm = (field: string) => (e: any) => setForm({ ...form, [field]: e.target.value });
 
   return (
     <div className="animate-fade-in max-w-2xl space-y-5">
@@ -72,38 +73,38 @@ export default function NouveauVehiculePage() {
       <div className="rounded-xl border border-[#21262d] bg-[#161b22] p-6 space-y-4">
         <p className="text-sm font-bold text-slate-300 border-b border-[#21262d] pb-3 flex items-center gap-2"><Car size={14} className="text-brand-green-400" /> Identification</p>
         <div className="grid grid-cols-2 gap-4">
-          <F label="Plaque d'immatriculation *" field="plate" placeholder="26384-A-25" />
-          <F label="Marque *" field="brand" placeholder="Peugeot" />
-          <F label="Modèle *" field="model" placeholder="208" />
-          <F label="Année" field="year" type="number" />
-          <F label="Catégorie" field="category" options={[{value:"ECONOMY",label:"Économique"},{value:"COMFORT",label:"Confort"},{value:"LUXURY",label:"Luxe"},{value:"SUV",label:"SUV"},{value:"VAN",label:"Van"}]} />
-          <F label="Couleur" field="color" placeholder="Blanc" />
-          <F label="Carburant" field="fuelType" options={["Essence","Diesel","Hybride","Électrique"]} />
-          <F label="Transmission" field="transmission" options={["Manuelle","Automatique"]} />
-          <F label="Nombre de places" field="seats" type="number" />
-          <F label="Tarif journalier (MAD) *" field="dailyRate" type="number" placeholder="300" />
+          <FormField label="Plaque d'immatriculation *" value={form.plate} onChange={updateForm("plate")} disabled={isSubmitting} placeholder="26384-A-25" />
+          <FormField label="Marque *" value={form.brand} onChange={updateForm("brand")} disabled={isSubmitting} placeholder="Peugeot" />
+          <FormField label="Modèle *" value={form.model} onChange={updateForm("model")} disabled={isSubmitting} placeholder="208" />
+          <FormField label="Année" value={form.year} onChange={updateForm("year")} disabled={isSubmitting} type="number" />
+          <FormField label="Catégorie" value={form.category} onChange={updateForm("category")} disabled={isSubmitting} options={[{value:"ECONOMY",label:"Économique"},{value:"COMFORT",label:"Confort"},{value:"LUXURY",label:"Luxe"},{value:"SUV",label:"SUV"},{value:"VAN",label:"Van"}]} />
+          <FormField label="Couleur" value={form.color} onChange={updateForm("color")} disabled={isSubmitting} placeholder="Blanc" />
+          <FormField label="Carburant" value={form.fuelType} onChange={updateForm("fuelType")} disabled={isSubmitting} options={["Essence","Diesel","Hybride","Électrique"]} />
+          <FormField label="Transmission" value={form.transmission} onChange={updateForm("transmission")} disabled={isSubmitting} options={["Manuelle","Automatique"]} />
+          <FormField label="Nombre de places" value={form.seats} onChange={updateForm("seats")} disabled={isSubmitting} type="number" />
+          <FormField label="Tarif journalier (MAD) *" value={form.dailyRate} onChange={updateForm("dailyRate")} disabled={isSubmitting} type="number" placeholder="300" />
         </div>
       </div>
 
       <div className="rounded-xl border border-[#21262d] bg-[#161b22] p-6 space-y-4">
         <p className="text-sm font-bold text-slate-300 border-b border-[#21262d] pb-3">Kilométrage & Entretien</p>
         <div className="grid grid-cols-3 gap-4">
-          <F label="Kilométrage actuel" field="mileage" type="number" placeholder="0" />
-          <F label="Dernière vidange (km)" field="lastOilChangeMileage" type="number" />
-          <F label="Prochaine vidange (km)" field="nextOilChangeMileage" type="number" />
+          <FormField label="Kilométrage actuel" value={form.mileage} onChange={updateForm("mileage")} disabled={isSubmitting} type="number" placeholder="0" />
+          <FormField label="Dernière vidange (km)" value={form.lastOilChangeMileage} onChange={updateForm("lastOilChangeMileage")} disabled={isSubmitting} type="number" />
+          <FormField label="Prochaine vidange (km)" value={form.nextOilChangeMileage} onChange={updateForm("nextOilChangeMileage")} disabled={isSubmitting} type="number" />
         </div>
       </div>
 
       <div className="rounded-xl border border-[#21262d] bg-[#161b22] p-6 space-y-4">
         <p className="text-sm font-bold text-slate-300 border-b border-[#21262d] pb-3">Documents & Validités</p>
         <div className="grid grid-cols-3 gap-4">
-          <F label="Visite technique" field="technicalInspectionDate" type="date" />
-          <F label="Assurance" field="insuranceExpiry" type="date" />
-          <F label="Vignette" field="vignetteExpiry" type="date" />
+          <FormField label="Visite technique" value={form.technicalInspectionDate} onChange={updateForm("technicalInspectionDate")} disabled={isSubmitting} type="date" />
+          <FormField label="Assurance" value={form.insuranceExpiry} onChange={updateForm("insuranceExpiry")} disabled={isSubmitting} type="date" />
+          <FormField label="Vignette" value={form.vignetteExpiry} onChange={updateForm("vignetteExpiry")} disabled={isSubmitting} type="date" />
         </div>
         <div>
           <label className="text-xs font-bold text-slate-400 uppercase tracking-wide mb-1.5 block">Notes</label>
-          <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} placeholder="Observations sur l'état du véhicule..." rows={2} disabled={isSubmitting}
+          <textarea value={form.notes} onChange={updateForm("notes")} placeholder="Observations sur l'état du véhicule..." rows={2} disabled={isSubmitting}
             className="w-full px-3 py-2.5 bg-[#0d1117] border border-[#30363d] rounded-lg text-sm text-slate-200 placeholder-slate-600 focus:outline-none focus:border-brand-green-500/50 resize-none disabled:opacity-50" />
         </div>
       </div>
